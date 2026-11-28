@@ -34,13 +34,14 @@ import re
 import shutil
 import subprocess
 import sys
-import urllib.error
 import urllib.request
 from collections import defaultdict
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from n8n_common import (
+    RequestError,
+    read_json_response,
     SyncError,
     find_state_record,
     load_state,
@@ -581,18 +582,17 @@ def compress_with_llm(
     )
 
     try:
-        with urllib.request.urlopen(req, timeout=120) as resp:
-            result = json.loads(resp.read().decode("utf-8"))
-            content = result["choices"][0]["message"]["content"].strip()
-            # Strip markdown fences if present
-            content = re.sub(r"^```(?:mermaid)?\s*\n?", "", content)
-            content = re.sub(r"\n?```\s*$", "", content)
-            return content.strip()
-    except urllib.error.HTTPError as exc:
-        body_text = exc.read().decode("utf-8", errors="replace")[:300]
-        raise SyncError(f"OpenAI API error {exc.code}: {body_text}") from exc
-    except Exception as exc:
-        raise SyncError(f"LLM compression failed: {exc}") from exc
+        result = read_json_response(req, timeout=120)
+        content = result["choices"][0]["message"]["content"]
+        if not isinstance(content, str):
+            raise TypeError
+    except RequestError as exc:
+        raise SyncError(f"OpenAI request failed ({exc})") from None
+    except (KeyError, IndexError, TypeError):
+        raise SyncError("Unexpected OpenAI response") from None
+    # Strip Markdown fences if present.
+    content = re.sub(r"^```(?:mermaid)?\s*\n?", "", content.strip())
+    return re.sub(r"\n?```\s*$", "", content).strip()
 
 
 # ── SVG rendering ─────────────────────────────────────────────────────────

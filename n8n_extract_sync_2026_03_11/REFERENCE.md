@@ -86,10 +86,13 @@ Query execution logs from the n8n REST API via the CLI. Requires either `--workf
 | `--execution-id <id>` | — | Fetch a single execution by ID |
 | `--status <status>` | all | Filter by status: `error`, `success`, `waiting` |
 | `--limit <N>` | 10 | Max executions to return |
-| `--include-data` | off | Include full execution data (only with `--execution-id`) |
-| `--format <fmt>` | text | Output format: `text` (condensed table) or `json` (raw API response) |
+| `--include-data` | off | Include per-node outcomes (only with `--execution-id`) |
+| `--format <fmt>` | text | Output format: `text` (condensed table) or `json` (allowlisted diagnostic summary) |
+| `--export-raw <path>` | off | Write full execution data to a new local file from an interactive terminal. Requires `--execution-id`. |
 
-When using `--format text`, the table shows: execution ID, status, workflow name, start time, and duration.
+The text table shows execution ID, status, workflow ID, start time, and duration. Single-execution diagnostics are always JSON and omit the response's workflow ID. With `--include-data`, each node outcome includes the one-based node index from the execution's workflow snapshot (when available), a run group, attempt number, status, and elapsed milliseconds. Payloads, headers, node names, URLs, and error text are omitted. Shared n8n, Supabase, and OpenAI HTTP errors report only the status or failure category.
+
+For human inspection, use `--export-raw` in a terminal with unredirected input and output. Choose a new file inside a private local directory outside source control and synced folders. The CLI requests owner-only permissions on POSIX. On Windows the file inherits the directory ACL. The export can contain live credentials and private data. Automations that used raw JSON on stdout must switch to the diagnostic schema or process the data privately.
 
 ## Activate / Deactivate
 

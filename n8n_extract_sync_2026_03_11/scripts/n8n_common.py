@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -18,6 +19,33 @@ from typing import Any, Dict, List, Optional, Tuple
 
 class SyncError(RuntimeError):
     """Raised for expected sync and configuration failures."""
+
+
+class RequestError(SyncError):
+    """A request failure whose message is safe to display."""
+
+    def __init__(self, category: str, status: Optional[int] = None) -> None:
+        super().__init__(f"HTTP {status}" if status is not None else category)
+
+
+def read_json_response(request: urllib.request.Request, timeout: int) -> Any:
+    """Read a JSON API response without including remote content in failures."""
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            body = response.read()
+    except urllib.error.HTTPError as exc:
+        exc.close()
+        raise RequestError("HTTP request failed", exc.code) from None
+    except OSError:
+        raise RequestError("Network request failed") from None
+    except http.client.HTTPException:
+        raise RequestError("Invalid HTTP response") from None
+    except ValueError:
+        raise RequestError("Invalid request configuration") from None
+    try:
+        return json.loads(body.decode("utf-8")) if body else {}
+    except (ValueError, RecursionError):
+        raise RequestError("Invalid JSON response") from None
 
 
 @dataclass(frozen=True)
@@ -235,18 +263,11 @@ def http_json_request(
         data = json.dumps(payload).encode("utf-8")
         headers["Content-Type"] = "application/json"
 
-    req = urllib.request.Request(url=url, method=method.upper(), data=data, headers=headers)
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            body = resp.read().decode("utf-8")
-            if not body:
-                return {}
-            return json.loads(body)
-    except urllib.error.HTTPError as exc:
-        body = exc.read().decode("utf-8", errors="replace")
-        raise SyncError(f"HTTP {exc.code} calling {url}: {body}") from exc
-    except urllib.error.URLError as exc:
-        raise SyncError(f"Network error calling {url}: {exc}") from exc
+        request = urllib.request.Request(url=url, method=method.upper(), data=data, headers=headers)
+    except ValueError:
+        raise RequestError("Invalid request configuration") from None
+    return read_json_response(request, timeout)
 
 
 def join_url(base_url: str, path: str, query: Optional[Dict[str, Any]] = None) -> str:
@@ -349,20 +370,11 @@ def insert_supabase_row(project_url: str, secret_key: str, table_name: str, row:
     }
     url = supabase_rest_url(project_url, table_name)
     data = json.dumps(row).encode("utf-8")
-    req = urllib.request.Request(url=url, method="POST", data=data, headers=headers)
     try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            body = resp.read().decode("utf-8")
-            if not body:
-                return {}
-            result = json.loads(body)
-            if isinstance(result, list) and result:
-                return result[0]
-            if isinstance(result, dict):
-                return result
-            return {}
-    except urllib.error.HTTPError as exc:
-        body = exc.read().decode("utf-8", errors="replace")
-        raise SyncError(f"HTTP {exc.code} from Supabase {table_name}: {body or '<empty>'}") from exc
-    except urllib.error.URLError as exc:
-        raise SyncError(f"Network error calling Supabase {table_name}: {exc}") from exc
+        request = urllib.request.Request(url=url, method="POST", data=data, headers=headers)
+    except ValueError:
+        raise RequestError("Invalid request configuration") from None
+    result = read_json_response(request, 30)
+    if isinstance(result, list) and result:
+        return result[0]
+    return result if isinstance(result, dict) else {}

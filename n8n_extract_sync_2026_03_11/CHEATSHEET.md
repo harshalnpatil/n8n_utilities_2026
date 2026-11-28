@@ -182,10 +182,13 @@ n8n creds --source tertiary --target primary --output-report-path cred_copy_tert
 n8n executions --workflow-id <id>                          # last 10 executions (text table)
 n8n executions --workflow-id <id> --limit 20               # more results
 n8n executions --workflow-id <id> --status error           # filter to errors only
-n8n executions --workflow-id <id> --format json            # raw JSON output
+n8n executions --workflow-id <id> --format json            # filtered JSON output
 n8n executions --execution-id <execId>                     # single execution detail
-n8n executions --execution-id <execId> --include-data      # include full execution data
+n8n executions --execution-id <execId> --include-data      # include per-node diagnostic summaries
+n8n executions --execution-id <execId> --export-raw <private-file>  # interactive human use
 ```
+
+Execution output includes only IDs, statuses, timings, and per-node outcomes. For a node name, match its one-based index against the workflow snapshot. For interactive human use, export raw data only into a private local directory outside the workspace and shared or synced folders.
 
 ```powershell
 # Windows
@@ -343,7 +346,7 @@ Machine-specific defaults come from `scripts/scheduler/2026_03_27_scheduled_sync
 .\n8n executions --workflow-id <id> --status error            # filter to errors only
 .\n8n executions --workflow-id <id> --format json             # raw JSON output
 .\n8n executions --execution-id <execId>                      # single execution detail
-.\n8n executions --execution-id <execId> --include-data       # include full execution data
+.\n8n executions --execution-id <execId> --include-data       # include per-node diagnostic summaries
 ```
 
 ## Activate / Deactivate

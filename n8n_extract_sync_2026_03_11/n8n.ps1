@@ -95,6 +95,7 @@ switch ($Command) {
         $args2 = Inject-Defaults $Rest
         $mode = if ($Command -eq 'pull') { 'backup' } else { $Command }
         python $SyncScript --mode $mode @args2
+        exit $LASTEXITCODE
     }
 
     'sync' {
@@ -120,26 +121,31 @@ switch ($Command) {
     'executions' {
         $args2 = Inject-Defaults $Rest
         python $ExecutionsScript --mode executions @args2
+        exit $LASTEXITCODE
     }
 
     'activate' {
         $args2 = Inject-Defaults $Rest
         python $ExecutionsScript --mode activate @args2
+        exit $LASTEXITCODE
     }
 
     'deactivate' {
         $args2 = Inject-Defaults $Rest
         python $ExecutionsScript --mode deactivate @args2
+        exit $LASTEXITCODE
     }
 
     'retry' {
         $args2 = Inject-Defaults $Rest
         python $ExecutionsScript --mode retry @args2
+        exit $LASTEXITCODE
     }
 
     'stop' {
         $args2 = Inject-Defaults $Rest
         python $ExecutionsScript --mode stop @args2
+        exit $LASTEXITCODE
     }
 
     'folders' {
