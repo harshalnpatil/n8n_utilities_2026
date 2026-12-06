@@ -17,7 +17,7 @@ flowchart TD
   end
   subgraph util["Scripts in this repo"]
     SYNC["n8n_sync.py — backup / pull · status · push · sync-two-way"]
-    DIFF["workflow_diff_server.py — browser diff vs live"]
+    DIFF["workflow_diff_server.py — terminal diff vs live"]
     REV["review_workflow.py — packaged context for review"]
     EXEC["n8n_executions.py — execution logs · activate · deactivate"]
   end
@@ -45,7 +45,7 @@ flowchart TD
   PER --> RC["REMOTE_CHANGED — n8n has moved on since last backup"]
   RC --> BU["Run backup — refresh workflow.json + state"]
   BU --> CH{"Need line-by-line vs live?"}
-  CH -->|yes| DV["workflow_diff_server.py in browser"]
+  CH -->|yes| DV["workflow_diff_server.py in terminal"]
   CH -->|no| ED["Edit local JSON or review_workflow.py"]
   DV --> ED
   ED --> PU["When ready: push to instance"]
@@ -101,7 +101,7 @@ workspace root: C:\Users\harsh\Documents\n8n_workflows_2026_01_25
 
 `CLEAN` means the local exported workflow matches the latest remote version for that instance. `REMOTE_CHANGED` means the remote workflow has changed since the last local export, so you should run `backup` before reviewing or pushing changes.
 
-Review one workflow in the local diff viewer:
+Print the semantic diff for one workflow:
 
 ```bash
 python ..\n8n_utilities_2026\n8n_extract_sync_2026_03_11\scripts\workflow_diff_server.py --instance primary --workflow-id 87691a03ebe4
@@ -137,14 +137,14 @@ n8n pop                          # restore the newest stashed entry
 
 Stash is strictly local (no network, no credentials, never touches `.n8n_sync/state.json`) and never overwrites differing files. See the stash sections in CHEATSHEET and REFERENCE.
 
-Example startup output:
+Pass `--browser` to open the localhost viewer. Example startup output:
 
 ```text
 workspace root: C:\Users\harsh\Documents\n8n_workflows_2026_01_25
 Diff review server running at http://127.0.0.1:8765 (instance=primary, workflow=87691a03ebe4)
 ```
 
-The server automatically opens `http://127.0.0.1:8765` in your default browser. Compare the local exported JSON against the current remote workflow for that workflow ID. This is the quickest way to inspect what changed after `status` shows `REMOTE_CHANGED`. Use `--no-browser` to disable automatic opening.
+Use `--browser --no-browser` to start the viewer server without opening a browser.
 
 Redacted example screenshot:
 

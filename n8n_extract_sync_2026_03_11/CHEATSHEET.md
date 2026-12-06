@@ -105,7 +105,7 @@ n8n sync --verbose
 .\n8n sync --verbose
 ```
 
-## Diff viewer
+## Workflow diff
 
 ```bash
 # macOS / POSIX
@@ -119,7 +119,8 @@ n8n diff --local-path workflows/primary/<slug>/workflow.json
 .\n8n diff --local-path workflows/primary/<slug>/workflow.json
 ```
 
-Automatically opens `http://127.0.0.1:8765` in your browser. Use `--no-browser` to disable.
+The default prints a semantic text diff and exits. Use `--format json` for machine parsing or `--include-raw` for a JSON report with the raw line-level diff.
+Pass `--browser` to start the viewer at `http://127.0.0.1:8765` and open it. For automated viewer tests, use `--browser --no-browser` to start the server without opening a browser.
 
 ## Prepare workflow JSON after edits
 

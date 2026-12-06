@@ -103,7 +103,8 @@ def _auto_resolve_workflow_id(repo_root: Path, instance_alias: str) -> str:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Run a localhost diff-review utility before pushing workflow changes."
+        description="Print a semantic workflow diff. Pass --browser to launch the viewer.",
+        allow_abbrev=False,
     )
     parser.add_argument(
         "-i",
@@ -131,29 +132,39 @@ def parse_args() -> argparse.Namespace:
         default="",
         help="Repo root directory for workflows/state (default: n8n_extract_sync_2026_03_11)",
     )
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
         "--print",
         dest="print_mode",
         action="store_true",
-        help="Print a semantic, three-way-classified diff report to stdout and exit (no web UI).",
+        help="Print the diff and exit (legacy alias, defaults to JSON).",
+    )
+    mode.add_argument(
+        "--browser",
+        action="store_true",
+        help="Start the localhost diff viewer and open it in a browser.",
     )
     parser.add_argument(
         "--format",
         choices=["json", "text"],
-        default="json",
-        help="Output format when --print is set (default: json).",
+        help="Terminal output format (default: text, or json with --print or --include-raw).",
     )
     parser.add_argument(
         "--include-raw",
         action="store_true",
-        help="Include raw line-level JSON diff in --print output (off by default to save tokens).",
+        help="Include the raw line-level diff in the JSON report.",
     )
     parser.add_argument(
         "--no-browser",
         action="store_true",
-        help="Do not automatically open the web browser.",
+        help="With --browser, serve the viewer without opening a browser.",
     )
-    return parser.parse_args()
+    args = parser.parse_args()
+    if args.include_raw and (args.browser or args.format == "text"):
+        parser.error("--include-raw requires a JSON terminal report")
+    if args.format is None:
+        args.format = "json" if args.print_mode or args.include_raw else "text"
+    return args
 
 
 def payload_hash(payload: Dict[str, Any]) -> str:
@@ -869,7 +880,7 @@ def main() -> int:
         dotenv_path=args.dotenv,
     )
 
-    if args.print_mode:
+    if not args.browser:
         report = app.report(include_raw=args.include_raw)
         if args.format == "text":
             sys.stdout.write(render_report_text(report))

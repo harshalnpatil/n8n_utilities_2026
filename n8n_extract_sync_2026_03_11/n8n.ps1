@@ -66,7 +66,7 @@ function Show-Help {
     Write-Host '    push     [flags]       Push local changes to server'
     Write-Host '    register --workflow-id <id>  Register one local draft, then target push to create it'
     Write-Host '    sync     [flags]       Two-way sync (sync-two-way mode)'
-    Write-Host '    diff     [flags]       Launch localhost diff viewer (add --print for stdout JSON report)'
+    Write-Host '    diff     [flags]       Print semantic diff (use --browser for the viewer)'
     Write-Host '    prepare  [flags]       Mirror top-level workflow fields into activeVersion and validate JSON'
     Write-Host '    review   <path> [flags]  Generate review context or run the quality gate for a workflow'
     Write-Host '    executions [flags]     Query execution logs for a workflow or single execution'
