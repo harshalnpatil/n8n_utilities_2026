@@ -28,10 +28,22 @@ class RequestError(SyncError):
         super().__init__(f"HTTP {status}" if status is not None else category)
 
 
-def read_json_response(request: urllib.request.Request, timeout: int) -> Any:
+class _RejectRedirects(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def read_json_response(
+    request: urllib.request.Request, timeout: int, *, follow_redirects: bool = True
+) -> Any:
     """Read a JSON API response without including remote content in failures."""
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        open_request = (
+            urllib.request.urlopen
+            if follow_redirects
+            else urllib.request.build_opener(_RejectRedirects()).open
+        )
+        with open_request(request, timeout=timeout) as response:
             body = response.read()
     except urllib.error.HTTPError as exc:
         exc.close()
@@ -253,6 +265,9 @@ def http_json_request(
     api_key: str,
     payload: Optional[Dict[str, Any]] = None,
     timeout: int = 60,
+    *,
+    idempotency_key: Optional[str] = None,
+    follow_redirects: bool = True,
 ) -> Dict[str, Any]:
     data = None
     headers = {
@@ -262,12 +277,16 @@ def http_json_request(
     if payload is not None:
         data = json.dumps(payload).encode("utf-8")
         headers["Content-Type"] = "application/json"
+    if idempotency_key is not None:
+        headers["Idempotency-Key"] = idempotency_key
 
     try:
         request = urllib.request.Request(url=url, method=method.upper(), data=data, headers=headers)
     except ValueError:
         raise RequestError("Invalid request configuration") from None
-    return read_json_response(request, timeout)
+    if follow_redirects:
+        return read_json_response(request, timeout)
+    return read_json_response(request, timeout, follow_redirects=False)
 
 
 def join_url(base_url: str, path: str, query: Optional[Dict[str, Any]] = None) -> str:

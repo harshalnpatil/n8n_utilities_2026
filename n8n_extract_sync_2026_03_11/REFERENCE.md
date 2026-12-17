@@ -94,6 +94,22 @@ The text table shows execution ID, status, workflow ID, start time, and duration
 
 For human inspection, use `--export-raw` in a terminal with unredirected input and output. Choose a new file inside a private local directory outside source control and synced folders. The CLI requests owner-only permissions on POSIX. On Windows the file inherits the directory ACL. The export can contain live credentials and private data. Automations that used raw JSON on stdout must switch to the diagnostic schema or process the data privately.
 
+## Run an inactive draft
+
+The `run-draft` command previews or starts a partial manual execution via the public run endpoint documented by the target instance. The endpoint requires the `workflow:execute` API key and project scopes. It is documented on the primary instance running n8n 3.5.6.
+
+```powershell
+n8n run-draft --workflow-id <id> --trigger-node "Test Webhook" --destination-node "Verify fixture" --fixture ./fixture.json
+n8n run-draft --workflow-id <id> --trigger-node "Test Webhook" --destination-node "Verify fixture" --fixture ./fixture.json --expect-version <reviewed-version-uuid> --idempotency-key <new-uuid> --execute
+n8n run-draft --workflow-id <id> --trigger-node "Manual Trigger" --destination-node "Verify result" --expect-version <reviewed-version-uuid> --idempotency-key <new-uuid> --execute
+```
+
+Omit `--fixture` for a Manual Trigger. Its simulated output contains one empty item. For a POST Webhook, provide a UTF-8 JSON object of at most 16 KiB as the fixture. The simulated Webhook output has that body and empty headers, route parameters, and query parameters. The run exercises the downstream nodes through the named destination, inclusive. Use synthetic values and review the saved graph and intended side effects before executing. The server does not register a webhook listener or exercise the Webhook node's authentication with this method.
+
+The preview validates the current inactive, unpublished, unarchived draft and returns its version. Execution checks that version again before dispatch. The server loads the latest saved version on dispatch and does not accept a version precondition, so coordinate with other editors before running. Use a trigger with no incoming main connections and a reachable Code, Edit Fields, No Operation or Respond to Webhook destination. These restrictions preserve a partial run. Drafts with saved pin data are refused because they may skip downstream nodes.
+
+The POST returns an execution ID upon dispatch. Use `n8n executions --execution-id <id>` to check status. Per-node results are available only when n8n retains them. If a submission response is lost, use the same idempotency key and identical inputs to retry the same logical run.
+
 ## Activate / Deactivate
 
 Activate or deactivate a workflow on the n8n instance. Requires `--workflow-id`.

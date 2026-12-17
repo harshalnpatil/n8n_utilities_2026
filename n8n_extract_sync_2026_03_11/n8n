@@ -21,6 +21,7 @@ CRED_SCRIPT="${SCRIPTS_DIR}/n8n_cred_copy.py"
 REVIEW_SCRIPT="${SCRIPTS_DIR}/review_workflow.py"
 PREPARE_SCRIPT="${SCRIPTS_DIR}/workflow_prepare.py"
 EXECUTIONS_SCRIPT="${SCRIPTS_DIR}/n8n_executions.py"
+RUN_DRAFT_SCRIPT="${SCRIPTS_DIR}/n8n_run_draft.py"
 DIAGRAM_SCRIPT="${SCRIPTS_DIR}/n8n_diagram.py"
 STASH_SCRIPT="${SCRIPTS_DIR}/n8n_stash.py"
 
@@ -56,6 +57,7 @@ show_help() {
     review   <path> [flags]  Generate review context or run the quality gate for a workflow
     creds    [flags]       Copy credentials between instances
     executions [flags]     Query execution logs for a workflow or single execution
+    run-draft [flags]      Preview or start one inactive draft in manual mode
     activate [flags]       Activate a workflow on the n8n instance
     deactivate [flags]     Deactivate a workflow on the n8n instance
     retry    [flags]       Retry a failed execution (latest saved workflow by default)
@@ -120,6 +122,12 @@ case "$COMMAND" in
         if ! has_flag '--instance' "$@"; then set -- --instance "$DEFAULT_INSTANCE" "$@"; fi
         if ! has_flag '--dotenv'   "$@"; then set -- --dotenv   "$DEFAULT_DOTENV"   "$@"; fi
         python3 "$EXECUTIONS_SCRIPT" --mode executions "$@"
+        ;;
+
+    run-draft)
+        if ! has_flag '--instance' "$@"; then set -- --instance "$DEFAULT_INSTANCE" "$@"; fi
+        if ! has_flag '--dotenv'   "$@"; then set -- --dotenv   "$DEFAULT_DOTENV"   "$@"; fi
+        python3 "$RUN_DRAFT_SCRIPT" "$@"
         ;;
 
     activate)

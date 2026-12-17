@@ -31,6 +31,7 @@ $DiffScript = Join-Path $ScriptsDir 'workflow_diff_server.py'
 $ReviewScript = Join-Path $ScriptsDir 'review_workflow.py'
 $PrepareScript = Join-Path $ScriptsDir 'workflow_prepare.py'
 $ExecutionsScript = Join-Path $ScriptsDir 'n8n_executions.py'
+$RunDraftScript   = Join-Path $ScriptsDir 'n8n_run_draft.py'
 $FoldersScript    = Join-Path $ScriptsDir 'n8n_folders.py'
 $DiagramScript    = Join-Path $ScriptsDir 'n8n_diagram.py'
 $StashScript      = Join-Path $ScriptsDir 'n8n_stash.py'
@@ -70,6 +71,7 @@ function Show-Help {
     Write-Host '    prepare  [flags]       Mirror top-level workflow fields into activeVersion and validate JSON'
     Write-Host '    review   <path> [flags]  Generate review context or run the quality gate for a workflow'
     Write-Host '    executions [flags]     Query execution logs for a workflow or single execution'
+    Write-Host '    run-draft [flags]      Preview or start one inactive draft in manual mode'
     Write-Host '    activate [flags]      Activate a workflow on the n8n instance'
     Write-Host '    deactivate [flags]    Deactivate a workflow on the n8n instance'
     Write-Host '    retry [flags]         Retry a failed execution (latest saved workflow by default)'
@@ -121,6 +123,12 @@ switch ($Command) {
     'executions' {
         $args2 = Inject-Defaults $Rest
         python $ExecutionsScript --mode executions @args2
+        exit $LASTEXITCODE
+    }
+
+    'run-draft' {
+        $args2 = Inject-Defaults $Rest
+        python $RunDraftScript @args2
         exit $LASTEXITCODE
     }
 
